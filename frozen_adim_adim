@@ -1,0 +1,64 @@
+# Önce kütüphaneyi yükleyelim (Colab hücresine yaz)
+!pip install gymnasium
+
+import gymnasium as gym
+import numpy as np
+import time
+
+# Ortamı 'ansi' modunda açıyoruz ki metin tabanlı görselleştirmeyi görebilelim
+ortam = gym.make('FrozenLake-v1', is_slippery=False, render_mode="ansi")
+Q = np.zeros([ortam.observation_space.n, ortam.action_space.n])
+
+eta = .628
+gma = .9
+dongu = 2000 # Adım adım görmek için döngü sayısını azalttım
+aksiyon_isimleri = ["SOL", "AŞAĞI", "SAĞ", "YUKARI"]
+
+for i in range(dongu):
+    s, info = ortam.reset()
+    odul_tumu = 0
+    d = False
+    t = False
+    j = 0
+    
+    print(f"\n--- BÖLÜM (EPISODE) {i+1} BAŞLIYOR ---")
+    
+    while j < 20: # Takibi kolaylaştırmak için adım sınırını düşürdüm
+        j += 1
+        
+        # Mevcut durumu ekrana çizdir
+        print(ortam.render())
+        
+        # Aksiyon seçimi
+        a = np.argmax(Q[s,:] + np.random.randn(1, ortam.action_space.n) * (1. / (i + 1)))
+        
+        # Adımı gerçekleştir
+        s1, o, d, t, _ = ortam.step(a)
+        
+        # Bilgi mesajı
+        print(f"Adım {j}: Durum {s} -> Aksiyon: {aksiyon_isimleri[a]} -> Yeni Durum {s1} | Ödül: {o}")
+        
+        # Q-Learning Güncellemesi
+        onceki_q = Q[s, a]
+        Q[s, a] = Q[s, a] + eta * (o + gma * np.max(Q[s1, :]) - Q[s, a])
+        
+        # Güncelleme miktarını göster (Matematiksel değişim)
+        if Q[s, a] != onceki_q:
+             print(f"   [BİLGİ] Q[{s},{aksiyon_isimleri[a]}] değeri güncellendi: {Q[s, a]:.4f}")
+        
+        odul_tumu += o
+        s = s1
+        
+        # İzlemeyi kolaylaştırmak için kısa bir bekleme (isteğe bağlı)
+        # time.sleep(1)
+        
+        if d or t:
+            print(ortam.render()) # Son durumu göster
+            if o > 0:
+                print("🎉 TEBRİKLER! Hedefe ulaşıldı.")
+            else:
+                print("💥 DELİĞE DÜŞTÜNÜZ veya süre bitti.")
+            break
+            
+print("\nEğitim Sonu Q Tablosu:")
+print(Q)
