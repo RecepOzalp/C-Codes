@@ -1,0 +1,45 @@
+# Önce kütüphaneyi yükleyelim (Colab hücresine yaz)
+!pip install gymnasium
+
+import gymnasium as gym
+import numpy as np
+
+# Yeni nesil gymnasium kullanarak ortamı oluşturalım
+ortam = gym.make('FrozenLake-v1', is_slippery=False)
+Q = np.zeros([ortam.observation_space.n, ortam.action_space.n])
+
+eta = .628
+gma = .9
+dongu = 2000
+odul_list = []
+
+for i in range(dongu):
+    # reset() artık kesinlikle (state, info) döndürür
+    s, info = ortam.reset()
+    odul_tumu = 0
+    d = False # terminated (hedefe ulaştı veya deliğe düştü)
+    t = False # truncated (adım sınırı doldu)
+    j = 0
+    
+    while j < 99:
+        j += 1
+        # Epsilon-greedy stratejisi
+        a = np.argmax(Q[s,:] + np.random.randn(1, ortam.action_space.n) * (1. / (i + 1)))
+        
+        # step() artık 5 değer döndürür: s1, o, terminated, truncated, info
+        s1, o, d, t, _ = ortam.step(a) 
+        
+        # Q-Learning Güncellemesi
+        Q[s, a] = Q[s, a] + eta * (o + gma * np.max(Q[s1, :]) - Q[s, a])
+        
+        odul_tumu += o
+        s = s1
+        
+        if d or t:
+            break
+            
+    odul_list.append(odul_tumu)
+
+print("Elde edilen Q Tablosu:")
+print(Q)
+print("Ortalama ödül değeri (Son 100): " + str(sum(odul_list[-100:])/100))
